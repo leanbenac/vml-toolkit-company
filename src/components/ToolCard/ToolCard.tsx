@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import styles from './ToolCard.module.css';
 
 interface ToolCardProps {
@@ -60,9 +60,22 @@ export const ToolCard: React.FC<ToolCardProps> = ({
 }) => {
   const neonColor = categoryColors[category] || '#ffffff';
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isLongDescription, setIsLongDescription] = useState(false);
+  const placeholderRef = useRef<HTMLParagraphElement>(null);
   
-  // Un cálculo simple para determinar si el texto es probablemente muy largo
-  const isLongDescription = description && description.length > 120;
+  // Determinamos dinámicamente si el texto supera las líneas permitidas
+  useEffect(() => {
+    const checkOverflow = () => {
+      if (placeholderRef.current) {
+        // Si el contenido real (scrollHeight) es mayor que el contenedor visible (clientHeight)
+        setIsLongDescription(placeholderRef.current.scrollHeight > placeholderRef.current.clientHeight);
+      }
+    };
+
+    checkOverflow();
+    window.addEventListener('resize', checkOverflow);
+    return () => window.removeEventListener('resize', checkOverflow);
+  }, [description]);
 
   return (
     <div className={`${styles.card} card-glass ${isTrending ? styles.trendingCard : ''}`}>
@@ -114,7 +127,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
         
         <div className={styles.descriptionContainer}>
           <div className={styles.descriptionWrapper}>
-            <p className={styles.descriptionPlaceholder}>{description}</p>
+            <p className={styles.descriptionPlaceholder} ref={placeholderRef}>{description}</p>
             <div className={`${styles.descriptionText} ${isExpanded ? styles.expanded : ''}`} style={{ '--neon-color-rgb': categoryRGBs[category] || '255, 255, 255' } as React.CSSProperties}>
               {description}
             </div>
