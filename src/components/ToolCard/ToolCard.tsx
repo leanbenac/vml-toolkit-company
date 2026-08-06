@@ -78,7 +78,13 @@ export const ToolCard: React.FC<ToolCardProps> = ({
   }, [description]);
 
   return (
-    <div className={`${styles.card} card-glass ${isTrending ? styles.trendingCard : ''}`}>
+    <div 
+      className={`${styles.card} card-glass ${isTrending ? styles.trendingCard : ''}`}
+      style={{
+        '--neon-color': neonColor,
+        '--neon-color-rgb': categoryRGBs[category] || '255, 255, 255'
+      } as React.CSSProperties}
+    >
       {isTrending && (
         <div className={styles.trendingBadge}>
           <span>🔥 MÁS POPULAR</span>
