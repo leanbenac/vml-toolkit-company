@@ -180,8 +180,9 @@ export const ToolCard: React.FC<ToolCardProps> = ({
               onDownload(id, fileUrl);
             }}
             className={styles.button}
+            disabled={!fileUrl || fileUrl === '#' || fileUrl === ''}
           >
-            Descargar
+            {!fileUrl || fileUrl === '#' || fileUrl === '' ? 'Próximamente' : 'Descargar'}
           </button>
 
           {docsUrl && (

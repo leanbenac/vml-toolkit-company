@@ -342,6 +342,22 @@
   transform: translateY(-1px);
 }
 
+.button:disabled {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.25);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.button:disabled:hover {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+  transform: none;
+}
+
 /* Edit & Docs Buttons */
 .editBtn {
   display: flex;
