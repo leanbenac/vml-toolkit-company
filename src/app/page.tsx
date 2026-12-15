@@ -8,6 +8,19 @@ import HomeClient, { Tool } from "./HomeClient";
 // Esto elimina completamente la espera de carga y los "cold starts" de la base de datos para el usuario final.
 export const revalidate = 10;
 
+interface ToolRow {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  image_url?: string;
+  file_url: string;
+  docs_url?: string | null;
+  downloads?: number | null;
+  author?: string | null;
+  team?: string | null;
+}
+
 export default async function HomePage() {
   let initialTools: Tool[] = [];
 
@@ -21,7 +34,7 @@ export default async function HomePage() {
     if (error) {
       console.error("Error fetching tools on server:", error);
     } else if (data) {
-      initialTools = data.map((t: any) => ({
+      initialTools = (data as ToolRow[]).map((t) => ({
         id: t.id,
         name: t.name,
         description: t.description,

@@ -3,13 +3,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { BRAND } from '@/lib/brand';
 import styles from './admin.module.css';
 
 const CATEGORIES = [
   { value: "Extensiones", label: "Extensiones Chrome" },
   { value: "AppWebs", label: "AppWebs" },
-  { value: "Scripts", label: "Scripts" },
-  { value: "Bots", label: "Bots" },
   { value: "Docs", label: "Docs" },
 ];
 
@@ -156,7 +155,7 @@ export default function AdminPage() {
       <div className={styles.header}>
         <Link href="/" className={styles.backLink}>← Volver a Galería</Link>
         <h1 className="text-gradient">Aportar Nueva Tool</h1>
-        <p className={styles.subtitle}>Sube tus scripts o herramientas para que todo el equipo de VML pueda aprovecharlos.</p>
+        <p className={styles.subtitle}>Sube tus herramientas para que todo el equipo de {BRAND.organization} pueda aprovecharlas.</p>
       </div>
 
       {isSuccess ? (
@@ -376,7 +375,7 @@ export default function AdminPage() {
               />
             </div>
             <p className={styles.uploadHelper}>
-              Soporta: ZIP, PDF, Scripts o EXE
+              Soporta: ZIP, PDF o EXE
             </p>
           </div>
           

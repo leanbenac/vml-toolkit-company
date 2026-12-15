@@ -1,10 +1,40 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ToolGrid } from "@/components/ToolGrid/ToolGrid";
 import { ToolCard } from "@/components/ToolCard/ToolCard";
 import { supabase } from "@/lib/supabase";
+import { BRAND } from "@/lib/brand";
 import styles from "./page.module.css";
+
+const TOOL_PARAM_EVENT = "toolparamchange";
+
+function subscribeToolParam(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  window.addEventListener(TOOL_PARAM_EVENT, callback);
+  return () => {
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(TOOL_PARAM_EVENT, callback);
+  };
+}
+
+function getToolParamSnapshot(): string | null {
+  return new URLSearchParams(window.location.search).get("tool");
+}
+
+function getToolParamServerSnapshot(): string | null {
+  return null;
+}
+
+function toToolSlug(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 export interface Tool {
   id: string;
@@ -23,8 +53,6 @@ const CATEGORIES = [
   { value: "all", label: "Todas" },
   { value: "Extensiones", label: "Extensiones Chrome" },
   { value: "AppWebs", label: "AppWebs" },
-  { value: "Scripts", label: "Scripts" },
-  { value: "Bots", label: "Bots" },
   { value: "Docs", label: "Docs" },
 ];
 
@@ -38,6 +66,11 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
   const [tools, setTools] = useState<Tool[]>(initialTools);
   const [prevInitialTools, setPrevInitialTools] = useState<Tool[]>(initialTools);
   const [visibleCount, setVisibleCount] = useState(6);
+  const sharedToolId = useSyncExternalStore(
+    subscribeToolParam,
+    getToolParamSnapshot,
+    getToolParamServerSnapshot
+  );
 
   // Sync tools when initialTools changes (for Server-Side updates)
   if (initialTools !== prevInitialTools) {
@@ -53,7 +86,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
   const [pinError, setPinError] = useState("");
   const [isVerifyingPin, setIsVerifyingPin] = useState(false);
   const [isNewPinNeeded, setIsNewPinNeeded] = useState(false);
-  
+
   // Estado de formulario
   const [editForm, setEditForm] = useState({
     name: "",
@@ -74,6 +107,60 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
 
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 4500);
+  };
+
+  const clearSharedTool = () => {
+    if (!sharedToolId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tool");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    window.dispatchEvent(new Event(TOOL_PARAM_EVENT));
+  };
+
+  const handleShare = async (id: string, name: string) => {
+    const baseSlug = toToolSlug(name);
+    const hasCollision =
+      baseSlug.length > 0 &&
+      tools.filter((t) => toToolSlug(t.name) === baseSlug).length > 1;
+    const shareKey = baseSlug
+      ? hasCollision
+        ? `${baseSlug}-${id.slice(0, 6)}`
+        : baseSlug
+      : id;
+    const shareUrl = `${window.location.origin}/?tool=${encodeURIComponent(shareKey)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = shareUrl;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    showToast(`Link de "${name}" copiado al portapapeles`);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -88,12 +175,12 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
 
   const handleDownload = async (id: string, fileUrl: string) => {
     // 1. Abrir el archivo en otra pestaña para descargar
-    window.open(fileUrl, '_blank');
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
 
     // 2. Actualizar localmente el contador
     const currentTool = tools.find((t) => t.id === id);
     if (!currentTool) return;
-    
+
     const newDownloadsCount = (currentTool.downloads || 0) + 1;
     setTools((prev) =>
       prev.map((t) => (t.id === id ? { ...t, downloads: newDownloadsCount } : t))
@@ -163,7 +250,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
       } else {
         setPinError(data.error || "Error al verificar el PIN");
       }
-    } catch (err) {
+    } catch {
       setPinError("Error de conexión con el servidor");
     } finally {
       setIsVerifyingPin(false);
@@ -187,13 +274,13 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
         const { error: imgError } = await supabase.storage
           .from('tools')
           .upload(`images/${imageName}`, newImageFile);
-          
+
         if (imgError) throw imgError;
-        
+
         const { data: imgUrlData } = supabase.storage
           .from('tools')
           .getPublicUrl(`images/${imageName}`);
-        
+
         finalImageUrl = imgUrlData.publicUrl;
       }
 
@@ -205,13 +292,13 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
         const { error: fileError } = await supabase.storage
           .from('tools')
           .upload(`files/${fileName}`, newToolFile);
-          
+
         if (fileError) throw fileError;
-        
+
         const { data: fileUrlData } = supabase.storage
           .from('tools')
           .getPublicUrl(`files/${fileName}`);
-        
+
         finalFileUrl = fileUrlData.publicUrl;
       }
 
@@ -221,13 +308,13 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
         const { error: docsError } = await supabase.storage
           .from('tools')
           .upload(`docs/${docsName}`, newDocsFile);
-          
+
         if (docsError) throw docsError;
-        
+
         const { data: docsUrlData } = supabase.storage
           .from('tools')
           .getPublicUrl(`docs/${docsName}`);
-        
+
         finalDocsUrl = docsUrlData.publicUrl;
       }
 
@@ -254,21 +341,26 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
           prev.map((t) =>
             t.id === editingTool.id
               ? {
-                  ...t,
-                  name: editForm.name,
-                  description: editForm.description,
-                  category: editForm.category,
-                  author: editForm.author,
-                  team: editForm.team,
-                  fileUrl: finalFileUrl,
-                  imageUrl: finalImageUrl || undefined,
-                  docs_url: finalDocsUrl || undefined,
-                }
+                ...t,
+                name: editForm.name,
+                description: editForm.description,
+                category: editForm.category,
+                author: editForm.author,
+                team: editForm.team,
+                fileUrl: finalFileUrl,
+                imageUrl: finalImageUrl || undefined,
+                docs_url: finalDocsUrl || undefined,
+              }
               : t
           )
         );
         setIsEditModalOpen(false);
         setEditingTool(null);
+        showToast(
+          newToolFile
+            ? `"${editForm.name}" y su archivo se actualizaron correctamente`
+            : `"${editForm.name}" se actualizó correctamente`
+        );
       } else {
         setSaveError(data.error || "Error al guardar cambios");
       }
@@ -280,6 +372,21 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
     }
   };
 
+  const sharedTool = useMemo(() => {
+    if (!sharedToolId) return null;
+    const normalized = sharedToolId.toLowerCase();
+    return (
+      tools.find((t) => {
+        const slug = toToolSlug(t.name);
+        return (
+          t.id === sharedToolId ||
+          slug === normalized ||
+          `${slug}-${t.id.slice(0, 6)}` === normalized
+        );
+      }) ?? null
+    );
+  }, [tools, sharedToolId]);
+
   // Filtrar + ordenar por likes (más populares primero)
   const filteredTools = useMemo(() => {
     return tools
@@ -290,10 +397,10 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
           t.description.toLowerCase().includes(searchTerm) ||
           (t.author && t.author.toLowerCase().includes(searchTerm)) ||
           (t.team && t.team.toLowerCase().includes(searchTerm));
-        
+
         const matchesCategory =
           activeCategory === "all" || t.category === activeCategory;
-        
+
         return matchesSearch && matchesCategory;
       })
       .sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
@@ -306,11 +413,8 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <h1 className="accent-gradient">VML Tools</h1>
-        <p className={styles.subtitle}>
-          Simplifica tu trabajo con estas herramientas y aporta tus tools al
-          team.
-        </p>
+        <h1 className="accent-gradient">{BRAND.appName}</h1>
+        <p className={styles.subtitle}>{BRAND.description}</p>
       </header>
 
       {/* Search & Filter Bar */}
@@ -337,6 +441,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
             className={styles.searchInput}
             value={search}
             onChange={(e) => {
+              clearSharedTool();
               setSearch(e.target.value);
               setVisibleCount(6); // Reset count on search
             }}
@@ -356,10 +461,10 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}
-              className={`${styles.tab} ${
-                activeCategory === cat.value ? styles.tabActive : ""
-              }`}
+              className={`${styles.tab} ${activeCategory === cat.value ? styles.tabActive : ""
+                }`}
               onClick={() => {
+                clearSharedTool();
                 setActiveCategory(cat.value);
                 setVisibleCount(6);
               }}
@@ -370,78 +475,118 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
         </div>
       </div>
 
-      {/* Results count */}
-      <p className={styles.resultsCount}>
-        Mostrando {visibleTools.length} de {filteredTools.length}{" "}
-        {filteredTools.length === 1 ? "herramienta" : "herramientas"}
-      </p>
-
-      <ToolGrid>
-        {visibleTools.length > 0 ? (
-          visibleTools.map((tool, index) => (
-            <div 
-              key={tool.id} 
-              className={styles.fadeItem}
-              style={{ '--index': index } as React.CSSProperties}
+      {sharedTool ? (
+        <div className={styles.sharedSection}>
+          <div className={`${styles.sharedBanner} glass`}>
+            <span className={styles.sharedBannerText}>
+              Mostrando herramienta compartida
+            </span>
+            <button
+              type="button"
+              className={styles.sharedBackBtn}
+              onClick={clearSharedTool}
             >
-              <ToolCard
-                id={tool.id}
-                name={tool.name}
-                description={tool.description}
-                category={tool.category}
-                imageUrl={tool.imageUrl}
-                fileUrl={tool.fileUrl}
-                docsUrl={tool.docs_url}
-                downloads={tool.downloads}
-                onDownload={handleDownload}
-                onEdit={handleEditClick}
-                author={tool.author}
-                team={tool.team}
-              />
-            </div>
-          ))
-        ) : (
-          <div className={styles.emptyState}>
-            <div className={styles.emptyIcon}>🔍</div>
-            <h3>No se encontraron herramientas</h3>
-            <p>Intenta con otros términos o cambia la categoría.</p>
+              ← Ver todas las herramientas ({tools.length})
+            </button>
           </div>
-        )}
-      </ToolGrid>
 
-      {hasMore && (
-        <div className={styles.loadMoreContainer}>
-          <button 
-            className={`${styles.loadMoreBtn} glass`}
-            onClick={() => setVisibleCount(prev => prev + 6)}
-          >
-            Ver más herramientas
-          </button>
+          <div className={styles.sharedCardWrapper}>
+            <ToolCard
+              id={sharedTool.id}
+              name={sharedTool.name}
+              description={sharedTool.description}
+              category={sharedTool.category}
+              imageUrl={sharedTool.imageUrl}
+              fileUrl={sharedTool.fileUrl}
+              docsUrl={sharedTool.docs_url}
+              downloads={sharedTool.downloads}
+              onDownload={handleDownload}
+              onEdit={handleEditClick}
+              onShare={handleShare}
+              author={sharedTool.author}
+              team={sharedTool.team}
+            />
+          </div>
         </div>
+      ) : (
+        <>
+          {/* Results count */}
+          <p className={styles.resultsCount}>
+            Mostrando {visibleTools.length} de {filteredTools.length}{" "}
+            {filteredTools.length === 1 ? "herramienta" : "herramientas"}
+          </p>
+
+          <ToolGrid>
+            {visibleTools.length > 0 ? (
+              visibleTools.map((tool, index) => (
+                <div
+                  key={tool.id}
+                  className={styles.fadeItem}
+                  style={{ '--index': index } as React.CSSProperties}
+                >
+                  <ToolCard
+                    id={tool.id}
+                    name={tool.name}
+                    description={tool.description}
+                    category={tool.category}
+                    imageUrl={tool.imageUrl}
+                    fileUrl={tool.fileUrl}
+                    docsUrl={tool.docs_url}
+                    downloads={tool.downloads}
+                    onDownload={handleDownload}
+                    onEdit={handleEditClick}
+                    onShare={handleShare}
+                    author={tool.author}
+                    team={tool.team}
+                  />
+                </div>
+              ))
+            ) : (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIcon}>🔍</div>
+                <h3>No se encontraron herramientas</h3>
+                <p>Intenta con otros términos o cambia la categoría.</p>
+              </div>
+            )}
+          </ToolGrid>
+
+          {hasMore && (
+            <div className={styles.loadMoreContainer}>
+              <button
+                className={`${styles.loadMoreBtn} glass`}
+                onClick={() => setVisibleCount(prev => prev + 6)}
+              >
+                Ver más herramientas
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
           <div className={styles.footerBrand}>
-            <span className="accent-gradient">VML</span> Tools
+            <span className="accent-gradient">{BRAND.nameAccent}</span>{" "}
+            {BRAND.nameSecondary}
           </div>
           <p className={styles.creator}>
-            Desarrollado por el <span className={styles.creatorName}>Automation Squad</span> | VML
+            Desarrollado por <span className={styles.creatorName}>{BRAND.squadName}</span> • {BRAND.organization}
           </p>
-          <p className={styles.copyright}>© {new Date().getFullYear()} VML Tools Hub • Solo para uso interno</p>
+          <p className={styles.copyright}>© {new Date().getFullYear()} {BRAND.organization} • Solo para uso interno</p>
         </div>
       </footer>
 
       {/* Modal de Edición Glassmorphic */}
       {isEditModalOpen && editingTool && (
-        <div className={styles.modalOverlay} onClick={() => setIsEditModalOpen(false)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h2 className={styles.modalTitle}>Editar Tool</h2>
-              <button 
+              <button
                 type="button"
-                className={styles.modalCloseBtn} 
+                className={styles.modalCloseBtn}
                 onClick={() => setIsEditModalOpen(false)}
+                disabled={isSavingEdit}
                 aria-label="Cerrar"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -468,7 +613,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                 </div>
                 {pinError && <p className={styles.modalError}>{pinError}</p>}
                 <div className={styles.modalActions}>
-                  <button type="button" className={styles.cancelBtn} onClick={() => setIsEditModalOpen(false)}>
+                  <button type="button" className={styles.cancelBtn} onClick={() => setIsEditModalOpen(false)} disabled={isSavingEdit}>
                     Cancelar
                   </button>
                   <button type="submit" className={styles.saveBtn} disabled={isVerifyingPin}>
@@ -516,26 +661,26 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                 <div className={styles.modalField}>
                   <label>Categoría</label>
                   <div className={styles.customSelectContainer} ref={categoryDropdownRef}>
-                    <div 
+                    <div
                       className={`${styles.customSelectTrigger} ${isCategoryOpen ? styles.triggerActive : ''}`}
                       onClick={() => setIsCategoryOpen(!isCategoryOpen)}
                     >
                       <span>{selectedCategoryLabel}</span>
                       <span className={`${styles.customArrow} ${isCategoryOpen ? styles.arrowRotate : ''}`}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="m6 9 6 6 6-6"/>
+                          <path d="m6 9 6 6 6-6" />
                         </svg>
                       </span>
                     </div>
-                    
+
                     {isCategoryOpen && (
                       <div className={styles.customOptions}>
                         {CATEGORIES.filter(cat => cat.value !== 'all').map((cat) => (
-                          <div 
+                          <div
                             key={cat.value}
                             className={`${styles.customOption} ${editForm.category === cat.value ? styles.optionSelected : ''}`}
                             onClick={() => {
-                              setEditForm({...editForm, category: cat.value});
+                              setEditForm({ ...editForm, category: cat.value });
                               setIsCategoryOpen(false);
                             }}
                           >
@@ -575,7 +720,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                 <div className={styles.uploadGrid}>
                   <div className={styles.uploadGroup}>
                     <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Imagen / Icono</label>
-                    <div 
+                    <div
                       className={`${styles.uploadBox} ${dragActive === 'image' ? styles.dragActive : ''}`}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, 'image')}
@@ -583,16 +728,16 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                     >
                       {newImageFile ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img 
-                          src={URL.createObjectURL(newImageFile)} 
-                          alt="Preview" 
+                        <img
+                          src={URL.createObjectURL(newImageFile)}
+                          alt="Preview"
                           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
                         />
                       ) : editForm.imageUrl ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img 
-                          src={editForm.imageUrl} 
-                          alt="Preview" 
+                        <img
+                          src={editForm.imageUrl}
+                          alt="Preview"
                           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
                         />
                       ) : (
@@ -606,10 +751,10 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                           <p style={{ marginBottom: 0, fontSize: '0.85rem' }}>Arrastra o selecciona</p>
                         </div>
                       )}
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        className={styles.fileInput} 
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className={styles.fileInput}
                         onChange={(e) => e.target.files && setNewImageFile(e.target.files[0])}
                         onDragEnter={() => setDragActive('image')}
                         onDragLeave={() => setDragActive(null)}
@@ -619,10 +764,10 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                     </div>
                     <p className={styles.uploadHelper}>Proporción 16:9 o icono cuadrado.</p>
                   </div>
-                  
+
                   <div className={styles.uploadGroup}>
                     <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Archivo Tool</label>
-                    <div 
+                    <div
                       className={`${styles.uploadBox} ${dragActive === 'tool' ? styles.dragActive : ''}`}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, 'tool')}
@@ -658,9 +803,9 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                           <p style={{ margin: 0, fontSize: '0.85rem' }}>Arrastra o selecciona</p>
                         </div>
                       )}
-                      <input 
-                        type="file" 
-                        className={styles.fileInput} 
+                      <input
+                        type="file"
+                        className={styles.fileInput}
                         onChange={(e) => e.target.files && setNewToolFile(e.target.files[0])}
                         onDragEnter={() => setDragActive('tool')}
                         onDragLeave={() => setDragActive(null)}
@@ -668,12 +813,12 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                         style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, zIndex: 2, cursor: 'pointer' }}
                       />
                     </div>
-                    <p className={styles.uploadHelper}>Scripts (JS, PY), PDF, ZIP o instaladores.</p>
+                    <p className={styles.uploadHelper}>ZIP, PDF o instaladores.</p>
                   </div>
-                  
+
                   <div className={styles.uploadGroup}>
                     <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Docs (Opcional)</label>
-                    <div 
+                    <div
                       className={`${styles.uploadBox} ${dragActive === 'docs' ? styles.dragActive : ''}`}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, 'docs')}
@@ -709,10 +854,10 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                           <p style={{ margin: 0, fontSize: '0.85rem' }}>Opcional</p>
                         </div>
                       )}
-                      <input 
-                        type="file" 
+                      <input
+                        type="file"
                         accept=".pdf,.md,.txt"
-                        className={styles.fileInput} 
+                        className={styles.fileInput}
                         onChange={(e) => e.target.files && setNewDocsFile(e.target.files[0])}
                         onDragEnter={() => setDragActive('docs')}
                         onDragLeave={() => setDragActive(null)}
@@ -727,7 +872,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
                 {saveError && <p className={styles.modalError}>{saveError}</p>}
 
                 <div className={styles.modalActions}>
-                  <button type="button" className={styles.cancelBtn} onClick={() => setIsEditModalOpen(false)}>
+                  <button type="button" className={styles.cancelBtn} onClick={() => setIsEditModalOpen(false)} disabled={isSavingEdit}>
                     Cancelar
                   </button>
                   <button type="submit" className={styles.saveBtn} disabled={isSavingEdit}>
@@ -737,6 +882,25 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {toastMessage && (
+        <div className={styles.toast} role="status" aria-live="polite">
+          <span className={styles.toastIcon} aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          <span className={styles.toastText}>{toastMessage}</span>
+          <button
+            type="button"
+            className={styles.toastClose}
+            onClick={() => setToastMessage(null)}
+            aria-label="Cerrar notificación"
+          >
+            ✕
+          </button>
         </div>
       )}
     </div>

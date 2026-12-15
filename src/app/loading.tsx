@@ -15,7 +15,7 @@ export default function Loading() {
       <div className={styles.filtersSkeleton}>
         <div className={`${styles.searchSkeleton} ${styles.shimmer}`} />
         <div className={styles.tabsSkeleton}>
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className={`${styles.tabSkeleton} ${styles.shimmer}`} />
           ))}
         </div>
@@ -31,7 +31,7 @@ export default function Loading() {
                 <div className={`${styles.cardMeta} ${styles.shimmer}`} />
               </div>
             </div>
-            
+
             <div className={styles.cardBody}>
               <div className={`${styles.cardLine} ${styles.shimmer}`} style={{ width: '95%' }} />
               <div className={`${styles.cardLine} ${styles.shimmer}`} style={{ width: '100%' }} />

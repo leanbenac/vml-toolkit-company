@@ -2,41 +2,37 @@ import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar/Navbar";
 import { PasswordGate } from "@/components/PasswordGate/PasswordGate";
 import { Analytics } from "@vercel/analytics/react";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vml-toolkit-company.vercel.app"),
-  title: "VML Tools | Hub Interno",
-  description: "Simplifica tu trabajo con estas herramientas y aporta tus tools al team.",
-  keywords: ["VML", "Tools", "Automation", "Scripts", "Extensiones", "Hub"],
-  authors: [{ name: "Automation Squad" }],
-  alternates: {
-    canonical: "https://vml-toolkit-company.vercel.app",
-  },
+  metadataBase: new URL(BRAND.siteUrl),
+  title: `${BRAND.appName} | ${BRAND.shortOrganization}`,
+  description: BRAND.tagline,
   robots: {
     index: false,
     follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+      "max-snippet": 0,
+    },
   },
   openGraph: {
-    title: "VML Tools Hub 🚀",
-    description: "Repositorio interno de scripts, extensiones y utilidades para el equipo de VML. Desarrollado por Automation Squad.",
-    siteName: "VML Tools",
+    title: `${BRAND.appName} | ${BRAND.shortOrganization}`,
+    description: BRAND.tagline,
     type: "website",
     locale: "es_ES",
     images: [
       {
-        url: "/og-image.jpeg", // Next.js buscará esta imagen en la carpeta public/
+        url: "/og-image.jpeg",
         width: 1200,
         height: 630,
-        alt: "VML Tools Hub - Vista Previa",
-      }
-    ]
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "VML Tools Hub 🚀",
-    description: "Repositorio interno de scripts, extensiones y utilidades para el equipo de VML.",
-    images: ["/og-image.jpeg"],
+        alt: BRAND.appName,
+      },
+    ],
   },
 };
 

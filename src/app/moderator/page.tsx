@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import styles from './moderator.module.css';
@@ -26,36 +26,6 @@ export default function ModeratorPage() {
   const [pendingTools, setPendingTools] = useState<Tool[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchPendingTools();
-    }
-  }, [isAuthenticated]);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoggingIn(true);
-    setError('');
-
-    try {
-      const res = await fetch('/api/mod', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-
-      if (res.ok) {
-        setIsAuthenticated(true);
-      } else {
-        setError('Contraseña incorrecta');
-      }
-    } catch (err) {
-      setError('Error al conectar');
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
   const fetchPendingTools = async () => {
     setIsLoading(true);
     try {
@@ -72,6 +42,31 @@ export default function ModeratorPage() {
       console.error("Error fetching pending tools:", err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoggingIn(true);
+    setError('');
+
+    try {
+      const res = await fetch('/api/mod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+
+      if (res.ok) {
+        setIsAuthenticated(true);
+        void fetchPendingTools();
+      } else {
+        setError('Contraseña incorrecta');
+      }
+    } catch {
+      setError('Error al conectar');
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 

@@ -125,7 +125,7 @@
 .categoryBadge {
   position: absolute;
   top: 12px;
-  right: 12px;
+  left: 12px;
   z-index: 10; /* FLOAT ABOVE IMAGES */
   font-size: 0.65rem;
   font-weight: 700;
@@ -139,6 +139,35 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Share button floating top-right */
+.shareBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(10, 10, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.shareBtn:hover {
+  border-color: var(--accent);
+  background: rgba(139, 92, 246, 0.25);
+  color: #ffffff;
+  transform: scale(1.06);
 }
 
 /* Content */

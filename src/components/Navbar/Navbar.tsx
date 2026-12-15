@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { BRAND } from '@/lib/brand';
 import styles from './Navbar.module.css';
 
 export const Navbar = () => {
@@ -7,8 +8,8 @@ export const Navbar = () => {
     <nav className={`${styles.navbar} glass`}>
       <div className={styles.container}>
         <Link href="/" className={styles.logo}>
-          <span className="accent-gradient">VML</span>
-          <span className="text-gradient">Tools</span>
+          <span className="accent-gradient">{BRAND.nameAccent}</span>
+          <span className="text-gradient">{BRAND.nameSecondary}</span>
         </Link>
         
         <div className={styles.links}>

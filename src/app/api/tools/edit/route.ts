@@ -1,5 +1,27 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { timingSafeEqual } from 'crypto';
 import { supabase } from '@/lib/supabase';
+
+function safeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+function isSafeUrl(value: unknown): boolean {
+  if (value === null || value === undefined || value === '' || value === '#') {
+    return true;
+  }
+  if (typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -24,13 +46,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, isNewPinNeeded: true });
     }
 
-    if (String(tool.edit_pin) === String(pin)) {
+    if (safeCompare(String(tool.edit_pin), String(pin ?? ''))) {
       return NextResponse.json({ success: true });
     }
 
     return NextResponse.json({ error: 'PIN incorrecto' }, { status: 401 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Error interno del servidor';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -40,6 +63,10 @@ export async function PUT(request: Request) {
 
     if (!id) {
       return NextResponse.json({ error: 'Falta el ID de la herramienta' }, { status: 400 });
+    }
+
+    if (!isSafeUrl(file_url) || !isSafeUrl(image_url) || !isSafeUrl(docs_url)) {
+      return NextResponse.json({ error: 'URL no permitida' }, { status: 400 });
     }
 
     // Obtener la herramienta para verificar el PIN
@@ -54,12 +81,12 @@ export async function PUT(request: Request) {
     }
 
     // Si la herramienta tiene un PIN registrado en la base de datos, validar que coincida.
-    if (tool.edit_pin && String(tool.edit_pin) !== String(pin)) {
+    if (tool.edit_pin && !safeCompare(String(tool.edit_pin), String(pin ?? ''))) {
       return NextResponse.json({ error: 'PIN incorrecto' }, { status: 401 });
     }
 
     // Construir campos a actualizar
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       name,
       description,
       category,
@@ -84,8 +111,10 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
+    revalidatePath('/');
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Error interno del servidor';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

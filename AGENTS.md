@@ -3,9 +3,11 @@
 Este archivo define el contexto y las reglas principales para cualquier Agente de IA (Claude, GitHub Copilot, Cursor, etc.) que asista en este proyecto.
 
 ## Contexto del Proyecto
-* **Nombre:** VML Tools Hub
-* **Propósito:** Plataforma interna para compartir scripts, web apps, docs y herramientas entre el equipo de VML.
+* **Nombre:** Tools Hub (WPP Enterprise Solutions)
+* **Propósito:** Plataforma interna para compartir extensiones, web apps, docs y herramientas entre el equipo de WPP Enterprise Solutions.
 * **Stack:** Next.js (App Router), React, TypeScript, Supabase (Database + Storage), Vanilla CSS (CSS Modules).
+* **Branding centralizado:** Todos los textos de marca (`appName`, `organization`, `squadName`, etc.) se gestionan desde `src/lib/brand.ts`. No hardcodear nombres de empresa o squad en componentes.
+* **Privacidad / SEO:** La plataforma es de distribución interna. Mantener metadata mínima en `src/app/layout.tsx` junto con `src/app/robots.ts` (`Disallow: /`) y el header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` en `next.config.ts`.
 
 ## Reglas de Arquitectura y Código
 1. **Next.js App Router**: Todo el enrutamiento utiliza la carpeta `src/app`. No utilices el directorio `pages`.
