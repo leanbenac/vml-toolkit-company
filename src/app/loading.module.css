@@ -154,3 +154,23 @@
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite linear;
 }
+
+@media (max-width: 768px) {
+  .container {
+    padding: 1.25rem 0;
+    gap: 1.25rem;
+  }
+
+  .titleSkeleton {
+    width: 180px;
+    margin: 0 auto;
+  }
+
+  .subtitleSkeleton {
+    margin: 0 auto;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -572,7 +572,7 @@ export default function HomeClient({ initialTools }: HomeClientProps) {
           <p className={styles.creator}>
             Desarrollado por <span className={styles.creatorName}>{BRAND.squadName}</span> • {BRAND.organization}
           </p>
-          <p className={styles.copyright}>© {new Date().getFullYear()} {BRAND.organization} • Solo para uso interno</p>
+          <p className={styles.copyright}>© {Math.max(2027, new Date().getFullYear())} {BRAND.organization} • Solo para uso interno</p>
         </div>
       </footer>
 

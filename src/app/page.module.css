@@ -273,9 +273,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  text-align: center;
+  gap: 0.85rem;
   color: #94a3b8;
   font-size: 0.9rem;
+  padding: 0 0.5rem;
 }
 
 .footerBrand {
@@ -312,20 +314,86 @@
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .container {
-    padding: 2rem 0 4rem;
+    padding: 1.25rem 0 3rem;
+  }
+
+  .header {
+    margin-bottom: 1.25rem;
+  }
+
+  .header::before {
+    width: 82vw;
+    height: 150px;
+    filter: blur(34px);
   }
 
   .header h1 {
-    font-size: 2.6rem;
+    font-size: 2.35rem;
   }
 
   .subtitle {
-    font-size: 1rem;
+    font-size: 0.9rem;
+    padding: 0 0.25rem;
+  }
+
+  .searchIcon {
+    left: 14px;
+  }
+
+  .searchInput {
+    padding: 0.75rem 2.5rem;
+    border-radius: 12px;
+  }
+
+  .categoryTabs {
+    gap: 0.4rem;
   }
 
   .tab {
+    font-size: 0.76rem;
+    padding: 0.42rem 0.85rem;
+  }
+
+  .footer {
+    margin-top: 3.5rem;
+    padding: 2.25rem 0 2rem;
+  }
+
+  .creator {
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .copyright {
     font-size: 0.75rem;
-    padding: 0.45rem 0.9rem;
+  }
+
+  .modalOverlay {
+    padding: 0.75rem;
+  }
+
+  .modalContent {
+    padding: 1.35rem;
+    border-radius: 20px;
+    max-height: 92dvh;
+  }
+
+  .modalTitle {
+    font-size: 1.25rem;
+  }
+
+  .uploadGrid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .uploadBox {
+    min-height: 96px;
+    padding: 1rem;
+  }
+
+  .modalActions {
+    gap: 0.65rem;
   }
 }
 

@@ -303,12 +303,23 @@
 }
 
 @media (max-width: 768px) {
+  .container {
+    padding: 1.75rem 0 3rem;
+  }
+
+  .header {
+    margin-bottom: 1.75rem;
+  }
+
   .uploadGrid {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
-  
+
   .form {
-    padding: 1.5rem;
+    padding: 1.25rem;
+    gap: 1.35rem;
+    border-radius: 18px;
   }
 }
 
