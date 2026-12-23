@@ -837,42 +837,48 @@
   font-weight: 800;
 }
 
-/* ── Toast de confirmación ── */
+/* ── Toast de confirmación (Top-Center Pill) ── */
 .toast {
   position: fixed;
-  bottom: 1.75rem;
-  right: 1.75rem;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1200;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  max-width: min(420px, calc(100vw - 2rem));
-  padding: 0.9rem 1.15rem;
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.88);
+  gap: 0.65rem;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 2rem));
+  padding: 0.52rem 0.9rem 0.52rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.14);
   color: #f8fafc;
-  font-size: 0.9rem;
-  animation: toastIn 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: toastIn 0.32s cubic-bezier(0.2, 1, 0.3, 1);
 }
 
 .toastIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.18);
+  background: rgba(16, 185, 129, 0.2);
   color: var(--success);
   flex-shrink: 0;
 }
 
 .toastText {
-  line-height: 1.35;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toastClose {
@@ -880,9 +886,10 @@
   border: none;
   color: #94a3b8;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   padding: 2px 4px;
-  margin-left: 0.25rem;
+  margin-left: 0.15rem;
+  flex-shrink: 0;
   transition: color 0.15s ease;
 }
 
@@ -893,20 +900,24 @@
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: translate(-50%, -14px) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(-50%, 0) scale(1);
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .toast {
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    max-width: none;
+    top: 4.65rem;
+    max-width: calc(100vw - 1.5rem);
+    border-radius: 14px;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .toastText {
+    white-space: normal;
   }
 }
 
