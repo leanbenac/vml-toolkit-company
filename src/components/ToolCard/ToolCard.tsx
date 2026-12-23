@@ -69,7 +69,36 @@ export const ToolCard: React.FC<ToolCardProps> = ({
   const neonColor = categoryColors[category] || '#ffffff';
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLongDescription, setIsLongDescription] = useState(false);
+  const [copied, setCopied] = useState(false);
   const placeholderRef = useRef<HTMLParagraphElement>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+  };
+
+  const handleShareClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (!onShare) return;
+    onShare(id, name);
+    setCopied(true);
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = setTimeout(() => {
+      setCopied(false);
+    }, 1500);
+  };
   
   // Determinamos dinámicamente si el texto supera las líneas permitidas
   useEffect(() => {
@@ -88,11 +117,16 @@ export const ToolCard: React.FC<ToolCardProps> = ({
   return (
     <div 
       className={`${styles.card} card-glass ${isTrending ? styles.trendingCard : ''}`}
+      onMouseMove={handleMouseMove}
       style={{
         '--neon-color': neonColor,
         '--neon-color-rgb': categoryRGBs[category] || '255, 255, 255'
       } as React.CSSProperties}
     >
+      <div className={styles.cardEffects} aria-hidden="true">
+        <div className={styles.topHighlight} />
+        <div className={styles.spotlight} />
+      </div>
       {isTrending && (
         <div className={styles.trendingBadge}>
           <span>🔥 MÁS POPULAR</span>
@@ -130,21 +164,24 @@ export const ToolCard: React.FC<ToolCardProps> = ({
         {onShare && (
           <button
             type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              onShare(id, name);
-            }}
-            className={styles.shareBtn}
-            title="Copiar link para compartir"
-            aria-label={`Copiar link de ${name}`}
+            onClick={handleShareClick}
+            className={`${styles.shareBtn} ${copied ? styles.shareBtnCopied : ''}`}
+            title={copied ? "Link copiado" : "Copiar link para compartir"}
+            aria-label={copied ? `Link de ${name} copiado` : `Copiar link de ${name}`}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
+            {copied ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            )}
           </button>
         )}
       </div>
@@ -192,7 +229,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
         
         <div className={styles.metaInfo}>
           {author && (
-            <div className={styles.authorInfo}>
+            <div className={styles.authorInfo} title={`By ${author}`}>
               <span className={styles.authorLabel}>By</span> {author}
             </div>
           )}
